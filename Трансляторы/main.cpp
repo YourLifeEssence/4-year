@@ -2,6 +2,9 @@
 #include <string>
 #include <cstring>
 #include <stdexcept>
+#include <cstdlib>
+#include <memory>
+#include <vector>
 
 enum class Types {
     INT,
@@ -222,73 +225,53 @@ public:
 
 class ArrayVars {
 private:
-    size_t capacity = 0;
-    size_t size = 0;
-    Var* array = nullptr;
+    std::vector<Var*> array;
 
-    void resize() {
-        size_t newCapacity = (capacity == 0) ? 4 : capacity * 2;
-
-        Var* newArray = new Var[newCapacity];
-        for (size_t i = 0; i < size; i++) {
-            newArray[i] = array[i];
-        }
-        delete[] array;
-
-        array = newArray;
-        capacity = newCapacity;
+    static int compareByName(const void* lhs, const void* rhs) {
+        const auto* left = *static_cast<Var* const*>(lhs);
+        const auto* right = *static_cast<Var* const*>(rhs);
+        return left->getName().compare(right->getName());
     }
+
+    void append(const Var& var) {
+        auto copy = std::make_unique<Var>(var);
+        array.push_back(copy.get());
+        copy.release();
+    }
+
 public:
     ArrayVars() = default;
 
-    ArrayVars(size_t _capacity) : array(nullptr), capacity(_capacity) {
-        if (capacity) array = new Var[capacity];
+    ArrayVars(size_t capacity) {
+        array.reserve(capacity);
     }
 
-    ArrayVars(const ArrayVars& other) : array(nullptr), capacity(0), size(0) {
-        size = other.size;
-        capacity = other.capacity;
-        if (capacity) array = new Var[capacity];
-        for (size_t i = 0; i < size; i++) {
-            array[i] = other.array[i];
+    ArrayVars(const ArrayVars& other) : ArrayVars(other.array.size()) {
+        for (const Var* var : other.array) {
+            append(*var);
         }
     }
 
     ArrayVars& operator=(const ArrayVars& other) {
-        if (this == &other) {
-            return *this;
-        }
-        delete[] array;
-        capacity = other.capacity;
-        size = other.size;
-        if (capacity) {
-            array = new Var[capacity];
-        }
-        for (size_t i = 0; i < size; i++) {
-            array[i] = other.array[i];
+        if (this != &other) {
+            ArrayVars copy(other);
+            array.swap(copy.array);
         }
         return *this;
     }
 
     ~ArrayVars() {
-        delete[] array;
+        for (Var* var : array) {
+            delete var;
+        }
     }
 
     bool add(const Var& var) {
-        int result = findInsertPosition(var.getName());
-
-        if (result == -1)
+        if (findIndex(var.getName()) != -1)
             return false;
 
-        if (size == capacity)
-            resize();
-
-        for (int i = static_cast<int>(size); i > result; i--) {
-            array[i] = array[i - 1];
-        }
-        array[result] = var;
-        size++;
-
+        append(var);
+        std::qsort(array.data(), array.size(), sizeof(Var*), compareByName);
         return true;
     }
 
@@ -299,7 +282,7 @@ public:
         if (index == -1)
             return Var{};
 
-        return array[index];
+        return *array[index];
     }
 
     bool update(const Var& var) {
@@ -308,7 +291,7 @@ public:
         if (index == -1)
             return false;
 
-        array[index] = var;
+        *array[index] = var;
 
         return true;
     }
@@ -319,38 +302,36 @@ public:
         if (index == -1)
             return false;
 
-        for (int i = index; i < static_cast<int>(size) - 1; ++i) {
-            array[i] = array[i + 1];
-        }
-        size--;
+        delete array[index];
+        array.erase(array.begin() + index);
         return true;
     }
 
     int findInsertPosition(const std::string& name) {
-        if (size == 0) return 0;
-        int left = 0, right = size - 1;
+        if (array.empty()) return 0;
+        int left = 0, right = static_cast<int>(array.size()) - 1;
         int mid = 0;
         while (left <= right) {
             mid = (left + right) / 2;
-            if (array[mid].getName() == name) return -1;
+            if (array[mid]->getName() == name) return -1;
 
-            if (array[mid].getName() < name) left = mid + 1;
-            else if (array[mid].getName() > name) right = mid - 1;
+            if (array[mid]->getName() < name) left = mid + 1;
+            else if (array[mid]->getName() > name) right = mid - 1;
         }
         return left;
     }
 
     int findIndex(const std::string& name) const {
-        if (size == 0) return -1;
+        if (array.empty()) return -1;
 
-        int left = 0, right = size - 1;
+        int left = 0, right = static_cast<int>(array.size()) - 1;
         int mid = 0;
         while (left <= right) {
             mid = (left + right) / 2;
-            if (array[mid].getName() == name) return mid;
+            if (array[mid]->getName() == name) return mid;
 
-            if (array[mid].getName() < name) left = mid + 1;
-            else if (array[mid].getName() > name) right = mid - 1;
+            if (array[mid]->getName() < name) left = mid + 1;
+            else if (array[mid]->getName() > name) right = mid - 1;
         }
         return -1;
     }

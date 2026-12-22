@@ -1,0 +1,15 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1045 &1
+EditorBuildSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Northlight.unity
+    guid: b535a6eea0503c64dba2cfc9e06690c2
+  m_configObjects:
+    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 36cedce265aa28d479a538c870c74fb9, type: 2}
+    com.unity.xr.openxr.settings4: {fileID: 11400000, guid: 3958fbef8d581374fb81efefbb9bd265, type: 2}
+  m_UseUCBPForAssetBundles: 0
